@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ARTICLES, BASICS, GENERA, LEVEL_LABEL, LEVEL_ORDER } from "@/lib/clouds";
 import type { CloudArticle, CloudGenus, CloudSection } from "@/lib/clouds";
+import CloudSimSection from "./CloudSimSection";
 import { Equation, RichText } from "./Tex";
 
 const LEVEL_COLOR: Record<CloudGenus["level"], string> = {
@@ -112,6 +113,7 @@ function CloudCard({ genus, article }: { genus: CloudGenus; article?: CloudArtic
               </ul>
             </div>
           )}
+          <CloudSimSection id={genus.id} />
           {article.sections.map((s, i) => (
             <Section key={i} section={s} />
           ))}
@@ -140,6 +142,10 @@ export default function CloudsPage() {
           <p className="text-sm">
             <Link href="/atmospheric-waves" className="text-sky-300 hover:underline">
               山岳波で筋雲が並ぶシミュレーション（大気の波）→
+            </Link>
+            <span className="text-gray-600">　</span>
+            <Link href="/baroclinic" className="text-sky-300 hover:underline">
+              低気圧と前線の雲の帯が育つシミュレーション（傾圧不安定）→
             </Link>
           </p>
         </header>
