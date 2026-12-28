@@ -4,6 +4,11 @@
   "timezone": "Asia/Tokyo",
   "schedule": ["every weekend"],
   "labels": ["dependencies"],
+  "assignees": ["shukubota"],
+  "vulnerabilityAlerts": {
+    "schedule": ["at any time"],
+    "labels": ["dependencies", "security"]
+  },
   "packageRules": [
     {
       "matchUpdateTypes": ["patch", "minor"],
