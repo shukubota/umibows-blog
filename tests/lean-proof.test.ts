@@ -4,6 +4,8 @@ import { LEVELS } from "@/lib/lean-proof/levels";
 import { newLines, optionOrder, parseProgress } from "@/lib/lean-proof/play";
 import recorded from "@/lib/lean-proof/recorded.json";
 import { fingerprint, fullSource, liveUrl } from "@/lib/lean-proof/source";
+import { TOUR, type TourRecording } from "@/lib/lean-proof/tour";
+import tourRecorded from "@/lib/lean-proof/tour-recorded.json";
 import type { Recording } from "@/lib/lean-proof/types";
 
 const recording = recorded as Recording;
@@ -64,5 +66,36 @@ describe("操作まわり", () => {
     const code = decodeURIComponent(liveUrl("sinc-not-zero").split("#code=")[1]);
     expect(code).toBe(fullSource("sinc-not-zero"));
     expect(code).toContain("theorem cos_lt_sin_div");
+  });
+});
+
+describe("入門編", () => {
+  const tour = tourRecorded as TourRecording;
+  const severities = (id: string) =>
+    tour.chapters[id].map((r) => r.messages.map((m) => m.severity));
+
+  it("記録が今のコードと一致する（ずれたら record-tour.ts で記録し直す）", () => {
+    for (const c of TOUR)
+      expect(tour.chapters[c.id].map((r) => r.code)).toEqual(c.variants.map((v) => v.code));
+  });
+
+  it("解説どおり、嘘の証明とバグ入りの証明だけがエラーになる", () => {
+    expect(severities("proof")).toEqual([[], ["error", "error"]]);
+    const [okTest, bugTest, okProof, bugProof] = tour.chapters["test-vs-proof"];
+    for (const r of [okTest, bugTest])
+      expect(r.messages.map((m) => m.text)).toEqual(["true", "true"]);
+    expect(okProof.messages).toEqual([]);
+    expect(bugProof.messages.map((m) => m.severity)).toEqual(["error"]);
+    expect(severities("honest")).toEqual([["warning", "information"], ["information"]]);
+  });
+
+  it("文中の数式がすべて KaTeX で描ける", () => {
+    const texts = TOUR.flatMap((c) => [c.lead, c.point, ...c.variants.map((v) => v.note)]);
+    for (const t of texts) {
+      const parts = t.split("$");
+      expect(parts.length % 2).toBe(1);
+      for (const tex of parts.filter((_, i) => i % 2 === 1))
+        expect(() => katex.renderToString(tex, { throwOnError: true })).not.toThrow();
+    }
   });
 });

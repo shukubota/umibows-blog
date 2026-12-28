@@ -27,7 +27,7 @@ export default function Home() {
     },
     {
       id: "lean-proof",
-      title: "Lean で証明を体験 — cos² + sin² = 1 と sin x / x → 1",
+      title: "Lean ってどんな言語？ — 証明をコンパイルする",
       path: "/lean-proof",
     },
     { id: "igo", title: "Igo (Go Game)", path: "/igo" },
