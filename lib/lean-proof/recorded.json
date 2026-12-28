@@ -1,0 +1,486 @@
+{
+  "leanVersion": "4.37.0",
+  "levels": {
+    "and-swap": {
+      "fingerprint": "[\"theorem and_swap' (p q : Prop) (h : p ∧ q) : q ∧ p := by\",[[\"constructor\",[\"exact h\",\"rfl\"]],[\"exact h.2\",[\"exact h.1\"]],[\"exact h.1\",[\"exact h.2\"]]]]",
+      "initial": ["p q : Prop\nh : p ∧ q\n⊢ q ∧ p"],
+      "steps": [
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "case left\np q : Prop\nh : p ∧ q\n⊢ q",
+              "case right\np q : Prop\nh : p ∧ q\n⊢ p"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  h\nhas type\n  p ∧ q\nbut is expected to have type\n  q ∧ p"
+            },
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `rfl` failed: The left-hand side\n  q\nis not definitionally equal to the right-hand side\n  p\n\np q : Prop\nh : p ∧ q\n⊢ q ∧ p"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": ["case right\np q : Prop\nh : p ∧ q\n⊢ p"]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  h.left\nhas type\n  p\nbut is expected to have type\n  q"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": []
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  h.right\nhas type\n  q\nbut is expected to have type\n  p"
+            }
+          ]
+        }
+      ]
+    },
+    "cos-sq-add-sin-sq": {
+      "fingerprint": "[\"theorem cos_sq_add_sin_sq' (x : ℝ) : cos x ^ 2 + sin x ^ 2 = 1 := by\",[[\"have h := cos_add x (-x)\",[\"have h := cos_add x x\",\"rfl\"]],[\"rw [cos_neg, sin_neg] at h\",[\"rw [cos_neg, sin_neg]\",\"linarith\"]],[\"rw [add_neg_cancel, cos_zero] at h\",[\"rw [cos_zero] at h\"]],[\"linarith\",[\"exact h\"]]]]",
+      "initial": ["x : ℝ\n⊢ cos x ^ 2 + sin x ^ 2 = 1"],
+      "steps": [
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "x : ℝ\nh : cos (x + -x) = cos x * cos (-x) - sin x * sin (-x)\n⊢ cos x ^ 2 + sin x ^ 2 = 1"
+            ]
+          },
+          "others": [
+            {
+              "ok": true,
+              "goals": [
+                "x : ℝ\nh : cos (x + x) = cos x * cos x - sin x * sin x\n⊢ cos x ^ 2 + sin x ^ 2 = 1"
+              ]
+            },
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `rfl` failed: The left-hand side\n  cos x ^ 2 + sin x ^ 2\nis not definitionally equal to the right-hand side\n  1\n\nx : ℝ\n⊢ cos x ^ 2 + sin x ^ 2 = 1"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "x : ℝ\nh : cos (x + -x) = cos x * cos x - sin x * -sin x\n⊢ cos x ^ 2 + sin x ^ 2 = 1"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  cos (-?x)\nin the target expression\n  cos x ^ 2 + sin x ^ 2 = 1\n\nx : ℝ\nh : cos (x + -x) = cos x * cos (-x) - sin x * sin (-x)\n⊢ cos x ^ 2 + sin x ^ 2 = 1"
+            },
+            {
+              "ok": false,
+              "goals": [],
+              "error": "linarith failed to find a contradiction\ncase h1\nx : ℝ\nh : cos (x + -x) = cos x * cos (-x) - sin x * sin (-x)\na✝ : cos x ^ 2 + sin x ^ 2 < 1\n⊢ False\nfailed"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": ["x : ℝ\nh : 1 = cos x * cos x - sin x * -sin x\n⊢ cos x ^ 2 + sin x ^ 2 = 1"]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  cos 0\nin the target expression\n  cos (x + -x) = cos x * cos x - sin x * -sin x\n\nx : ℝ\nh : cos (x + -x) = cos x * cos x - sin x * -sin x\n⊢ cos x ^ 2 + sin x ^ 2 = 1"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": []
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  h\nhas type\n  1 = cos x * cos x - sin x * -sin x\nbut is expected to have type\n  cos x ^ 2 + sin x ^ 2 = 1"
+            }
+          ]
+        }
+      ]
+    },
+    "sin-div-lt-one": {
+      "fingerprint": "[\"theorem sin_div_lt_one {x : ℝ} (hx : 0 < x) : sin x / x < 1 := by\",[[\"rw [div_lt_one hx]\",[\"exact sin_lt hx\",\"linarith\"]],[\"exact sin_lt hx\",[\"exact lt_tan hx\"]]]]",
+      "initial": ["x : ℝ\nhx : 0 < x\n⊢ sin x / x < 1"],
+      "steps": [
+        {
+          "answer": {
+            "ok": true,
+            "goals": ["x : ℝ\nhx : 0 < x\n⊢ sin x < x"]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  sin_lt hx\nhas type\n  sin x < x\nbut is expected to have type\n  sin x / x < 1"
+            },
+            {
+              "ok": false,
+              "goals": [],
+              "error": "linarith failed to find a contradiction\nx : ℝ\nhx : 0 < x\na✝ : 1 ≤ sin x / x\n⊢ False\nfailed"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": []
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  lt_tan hx\nhas type\n  x < π / 2 → x < tan x\nbut is expected to have type\n  sin x < x"
+            }
+          ]
+        }
+      ]
+    },
+    "cos-lt-sin-div": {
+      "fingerprint": "[\"theorem cos_lt_sin_div {x : ℝ} (h0 : 0 < x) (h1 : x < π / 2) : cos x < sin x / x := by\",[[\"have ht := lt_tan h0 h1\",[\"have ht := sin_lt h0\",\"have ht := lt_tan h0\"]],[\"have hc : 0 < cos x := cos_pos_of_mem_Ioo ⟨by linarith, h1⟩\",[\"have hc : 0 < cos x := by linarith\"]],[\"rw [tan_eq_sin_div_cos, lt_div_iff₀ hc] at ht\",[\"rw [lt_div_iff₀ hc] at ht\"]],[\"rw [lt_div_iff₀ h0]\",[\"exact ht\"]],[\"linarith\",[\"exact ht\"]]]]",
+      "initial": ["x : ℝ\nh0 : 0 < x\nh1 : x < π / 2\n⊢ cos x < sin x / x"],
+      "steps": [
+        {
+          "answer": {
+            "ok": true,
+            "goals": ["x : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : x < tan x\n⊢ cos x < sin x / x"]
+          },
+          "others": [
+            {
+              "ok": true,
+              "goals": ["x : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : sin x < x\n⊢ cos x < sin x / x"]
+            },
+            {
+              "ok": true,
+              "goals": [
+                "x : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : x < π / 2 → x < tan x\n⊢ cos x < sin x / x"
+              ]
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "x : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : x < tan x\nhc : 0 < cos x\n⊢ cos x < sin x / x"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "linarith failed to find a contradiction\nx : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : x < tan x\na✝ : cos x ≤ 0\n⊢ False\nfailed"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "x : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : x * cos x < sin x\nhc : 0 < cos x\n⊢ cos x < sin x / x"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `rewrite` failed: Did not find an occurrence of the pattern\n  ?m.57 < ?m.58 / cos x\nin the target expression\n  x < tan x\n\nx : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : x < tan x\nhc : 0 < cos x\n⊢ cos x < sin x / x"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "x : ℝ\nh0 : 0 < x\nh1 : x < π / 2\nht : x * cos x < sin x\nhc : 0 < cos x\n⊢ cos x * x < sin x"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  ht\nhas type\n  x * cos x < sin x\nbut is expected to have type\n  cos x < sin x / x"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": []
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  ht\nhas type\n  x * cos x < sin x\nbut is expected to have type\n  cos x * x < sin x"
+            }
+          ]
+        }
+      ]
+    },
+    "sinc-right": {
+      "fingerprint": "[\"theorem sinc_right : Tendsto (fun x : ℝ => sin x / x) (𝓝[>] 0) (𝓝 1) := by\",[[\"have hcos : Tendsto cos (𝓝[>] 0) (𝓝 1) := by\\n  simpa using (continuous_cos.tendsto 0).mono_left nhdsWithin_le_nhds\",[\"exact continuous_cos.tendsto 0\"]],[\"apply tendsto_of_tendsto_of_tendsto_of_le_of_le' hcos tendsto_const_nhds\",[\"exact hcos\"]],[\"filter_upwards [Ioo_mem_nhdsGT (half_pos pi_pos)] with x hx\",[\"intro x\"]],[\"exact (cos_lt_sin_div hx.1 hx.2).le\",[\"exact (sin_div_lt_one hx.1).le\"]],[\"filter_upwards [self_mem_nhdsWithin] with x hx\",[\"exact (sin_div_lt_one hx).le\"]],[\"exact (sin_div_lt_one hx).le\",[\"exact sin_div_lt_one hx\"]]]]",
+      "initial": ["⊢ Tendsto (fun x => sin x / x) (𝓝[>] 0) (𝓝 1)"],
+      "steps": [
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "hcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\n⊢ Tendsto (fun x => sin x / x) (𝓝[>] 0) (𝓝 1)"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  Continuous.tendsto continuous_cos 0\nhas type\n  Tendsto cos (𝓝 0) (𝓝 (cos 0))\nbut is expected to have type\n  Tendsto (fun x => sin x / x) (𝓝[>] 0) (𝓝 1)"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "case hgf\nhcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\n⊢ ∀ᶠ (b : ℝ) in 𝓝[>] 0, cos b ≤ sin b / b",
+              "case hfh\nhcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\n⊢ ∀ᶠ (b : ℝ) in 𝓝[>] 0, sin b / b ≤ 1"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  hcos\nhas type\n  Tendsto cos (𝓝[>] 0) (𝓝 1)\nbut is expected to have type\n  Tendsto (fun x => sin x / x) (𝓝[>] 0) (𝓝 1)"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "hcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\nx : ℝ\nhx : x ∈ Set.Ioo 0 (π / 2)\n⊢ cos x ≤ sin x / x",
+              "case hfh\nhcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\n⊢ ∀ᶠ (b : ℝ) in 𝓝[>] 0, sin b / b ≤ 1"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `introN` failed: There are no additional binders or `let` bindings in the goal to introduce\n\ncase hgf\nhcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\n⊢ ∀ᶠ (b : ℝ) in 𝓝[>] 0, cos b ≤ sin b / b"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "case hfh\nhcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\n⊢ ∀ᶠ (b : ℝ) in 𝓝[>] 0, sin b / b ≤ 1"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  LT.lt.le (sin_div_lt_one hx.left)\nhas type\n  sin x / x ≤ 1\nbut is expected to have type\n  cos x ≤ sin x / x"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "hcos : Tendsto cos (𝓝[>] 0) (𝓝 1)\nx : ℝ\nhx : x ∈ Set.Ioi 0\n⊢ sin x / x ≤ 1"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Unknown identifier `hx`"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": []
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  sin_div_lt_one hx\nhas type\n  sin x / x < 1\nbut is expected to have type\n  sin x / x ≤ 1"
+            }
+          ]
+        }
+      ]
+    },
+    "sinc-tendsto": {
+      "fingerprint": "[\"theorem sinc_tendsto : Tendsto (fun x : ℝ => sin x / x) (𝓝[≠] 0) (𝓝 1) := by\",[[\"have h := sinc_right.comp tendsto_abs_nhdsNE_zero\",[\"exact sinc_right\"]],[\"apply h.congr\",[\"exact h\"]],[\"intro x\",[\"rfl\"]],[\"rcases abs_choice x with hx | hx\",[\"linarith\"]],[\"· simp [hx]\",[\"· exact hx\"]],[\"· simp [hx]\",[\"· exact hx\"]]]]",
+      "initial": ["⊢ Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 1)"],
+      "steps": [
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "h : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\n⊢ Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 1)"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  sinc_right\nhas type\n  Tendsto (fun x => sin x / x) (𝓝[>] 0) (𝓝 1)\nbut is expected to have type\n  Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 1)"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "h : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\n⊢ ∀ (x : ℝ), ((fun x => sin x / x) ∘ abs) x = sin x / x"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "(deterministic) timeout at `isDefEq`, maximum number of heartbeats (200000) has been reached\n\nNote: Use `set_option maxHeartbeats <num>` to set the limit.\n\nHint: Additional diagnostic information may be available using the `set_option diagnostics true` command."
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "h : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\nx : ℝ\n⊢ ((fun x => sin x / x) ∘ abs) x = sin x / x"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `rfl` failed: Expected the goal to be a binary relation\n\nHint: Reflexivity tactics can only be used on goals of the form `x ~ x` or `R x x`\n\nh : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\n⊢ ∀ (x : ℝ), ((fun x => sin x / x) ∘ abs) x = sin x / x"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "case inl\nh : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\nx : ℝ\nhx : |x| = x\n⊢ ((fun x => sin x / x) ∘ abs) x = sin x / x",
+              "case inr\nh : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\nx : ℝ\nhx : |x| = -x\n⊢ ((fun x => sin x / x) ∘ abs) x = sin x / x"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "linarith failed to find a contradiction\ncase h1\nh : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\nx : ℝ\na✝ : ((fun x => sin x / x) ∘ abs) x < sin x / x\n⊢ False\nfailed"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": [
+              "case inr\nh : Tendsto ((fun x => sin x / x) ∘ abs) (𝓝[≠] 0) (𝓝 1)\nx : ℝ\nhx : |x| = -x\n⊢ ((fun x => sin x / x) ∘ abs) x = sin x / x"
+            ]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  hx\nhas type\n  |x| = x\nbut is expected to have type\n  ((fun x => sin x / x) ∘ abs) x = sin x / x"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": []
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  hx\nhas type\n  |x| = -x\nbut is expected to have type\n  ((fun x => sin x / x) ∘ abs) x = sin x / x"
+            }
+          ]
+        }
+      ]
+    },
+    "sinc-not-zero": {
+      "fingerprint": "[\"theorem sinc_not_zero : ¬ Tendsto (fun x : ℝ => sin x / x) (𝓝[≠] 0) (𝓝 0) := by\",[[\"intro h\",[\"exact sinc_tendsto\"]],[\"have h01 := tendsto_nhds_unique h sinc_tendsto\",[\"exact h\"]],[\"norm_num at h01\",[\"rfl\"]]]]",
+      "initial": ["⊢ ¬Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 0)"],
+      "steps": [
+        {
+          "answer": {
+            "ok": true,
+            "goals": ["h : Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 0)\n⊢ False"]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  sinc_tendsto\nhas type\n  Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 1)\nbut is expected to have type\n  ¬Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 0)"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": ["h : Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 0)\nh01 : 0 = 1\n⊢ False"]
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Type mismatch\n  h\nhas type\n  Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 0)\nbut is expected to have type\n  False"
+            }
+          ]
+        },
+        {
+          "answer": {
+            "ok": true,
+            "goals": []
+          },
+          "others": [
+            {
+              "ok": false,
+              "goals": [],
+              "error": "Tactic `rfl` failed: Expected the goal to be a binary relation\n\nHint: Reflexivity tactics can only be used on goals of the form `x ~ x` or `R x x`\n\nh : Tendsto (fun x => sin x / x) (𝓝[≠] 0) (𝓝 0)\nh01 : 0 = 1\n⊢ False"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}
