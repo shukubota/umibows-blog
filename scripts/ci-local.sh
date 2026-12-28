@@ -8,6 +8,12 @@ set -uo pipefail
 
 cd "$(git rev-parse --show-toplevel)"
 
+# CI と同じ Node を使う（フックから呼ばれるとシェルの既定の Node になり、engines と合わず yarn が止まる）
+if command -v mise >/dev/null 2>&1 && node_dir="$(mise where "node@$(<.node-version)" 2>/dev/null)"; then
+  export PATH="${node_dir}/bin:${PATH}"
+fi
+echo "Node $(node -v)"
+
 failed=()
 log="$(mktemp "${TMPDIR:-/tmp}/ci-local.XXXXXX")"
 trap 'rm -f "$log"' EXIT
