@@ -90,7 +90,7 @@ export default function TenhouScreenReader({ onRead }: { onRead: (seats: SeatRea
         )}
       </div>
       <p role="status" className="text-sm text-slate-300">
-        {message || "対局中のタブを選ぶと、名札の部分だけをClaudeに送ってIDを読み取ります"}
+        {message || "対局中のタブを選ぶと、名札の周りだけをAIに渡してIDを読み取ります"}
       </p>
       {crops.length > 0 && (
         <details>

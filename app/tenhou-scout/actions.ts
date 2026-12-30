@@ -4,6 +4,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import AnthropicVertex from "@anthropic-ai/vertex-sdk";
 import { z } from "zod";
+import { OllamaSetupError, readSeatsWithOllama } from "@/lib/tenhou-scout/ollama";
 import type { SeatReading } from "@/lib/tenhou-scout/seats";
 
 const MODEL = "claude-opus-5-6";
@@ -28,7 +29,9 @@ const PROMPT = `オンライン麻雀「天鳳」の対局画面から、4つの
 - rate: R に続く数値。なければ 0
 名札がない席や、天鳳の画面ではない場合は、name と dan を空文字、rate を 0 にしてください。`;
 
+/** Claude を使えなければ null。OLLAMA_MODEL を指定したときは、キーがあってもローカルLLMを使う */
 function createClient() {
+  if (process.env.OLLAMA_MODEL) return null;
   if (process.env.ANTHROPIC_API_KEY) return new Anthropic();
   if (process.env.ANTHROPIC_VERTEX_PROJECT_ID) {
     return new AnthropicVertex({
@@ -52,11 +55,12 @@ export async function readSeats(
   if (!valid) return { error: "画像を受け取れませんでした" };
 
   const client = createClient();
-  if (!client) {
-    return { error: "サーバーに ANTHROPIC_API_KEY が設定されていないため、画面を読み取れません" };
-  }
 
   try {
+    if (!client) {
+      const seats = await readSeatsWithOllama(images.map((i) => i.slice(DATA_URL_PREFIX.length)));
+      return { seats: seats.map((s) => ({ ...s, name: s.name.trim() })) };
+    }
     const response = await client.messages.parse({
       model: MODEL,
       max_tokens: 4000,
@@ -90,6 +94,7 @@ export async function readSeats(
     };
   } catch (error) {
     console.error("tenhou-scout: 画面の読み取りに失敗", error);
+    if (error instanceof OllamaSetupError) return { error: error.message };
     if (error instanceof Anthropic.AuthenticationError) {
       return { error: "Claude APIの認証に失敗しました" };
     }

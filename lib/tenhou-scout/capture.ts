@@ -1,17 +1,18 @@
 // 共有された天鳳の画面から、4人の名札を切り出す（ブラウザ専用）
 
-const CROP_SIZE = 1000;
+const CROP_SIZE = 448;
 // ウィンドウごと共有したときに写り込む、タブとアドレスバーの高さの目安
 const BROWSER_BAR = 100;
+const SETTLE_MS = 500;
 
 /**
- * 画面の中の卓の中心と、切り出す正方形の一辺を求める。
+ * 画面の中の卓の中心と、そこから名札までの距離、切り出す正方形の一辺を求める。
  * 卓は縦横比がほぼ一定で、横長の画面では縦いっぱい、縦長の画面では上端に寄せて描かれる。
  */
 export function locateTable(width: number, height: number, barHeight = 0) {
   const table = Math.min(height, width * 0.92);
   const top = Math.min(height - table, barHeight);
-  return { x: width / 2, y: top + table / 2, size: table * 0.42 };
+  return { x: width / 2, y: top + table / 2, offset: table * 0.075, size: table * 0.26 };
 }
 
 /** Chrome / Brave の選択ダイアログで、タブかウィンドウを選んでもらう */
@@ -44,7 +45,7 @@ export async function chooseScreen(): Promise<MediaStream> {
  */
 export function cropSeats(
   source: CanvasImageSource,
-  { x, y, size }: { x: number; y: number; size: number }
+  { x, y, offset, size }: ReturnType<typeof locateTable>
 ): string[] {
   const scale = CROP_SIZE / size;
   return [0, 1, 2, 3].map((seat) => {
@@ -56,6 +57,7 @@ export function cropSeats(
     // 名札は背景に溶け込む薄い灰色なので、明るくして文字を立たせる
     g.filter = "grayscale(1) brightness(1.8) contrast(1.6)";
     g.scale(scale, scale);
+    g.translate(-offset, -offset);
     g.rotate((seat * Math.PI) / 2);
     g.drawImage(source, -x, -y);
     return canvas.toDataURL("image/jpeg", 0.9);
@@ -68,9 +70,12 @@ export async function captureSeats(stream: MediaStream): Promise<string[]> {
   video.srcObject = stream;
   try {
     await video.play();
+    // 共有を始めた直後は映像の解像度が切り替わるので、落ち着くのを待ってから1コマに固定する
+    await new Promise((resolve) => setTimeout(resolve, SETTLE_MS));
+    const frame = await createImageBitmap(video);
     const isWindow = stream.getVideoTracks()[0].getSettings().displaySurface === "window";
     const barHeight = isWindow ? BROWSER_BAR * window.devicePixelRatio : 0;
-    return cropSeats(video, locateTable(video.videoWidth, video.videoHeight, barHeight));
+    return cropSeats(frame, locateTable(frame.width, frame.height, barHeight));
   } finally {
     video.srcObject = null;
   }
