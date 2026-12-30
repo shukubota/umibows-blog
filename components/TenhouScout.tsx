@@ -126,8 +126,19 @@ function ModeDetail({
           ? `和了・放銃・副露は鳳凰卓${phoenix.games.toLocaleString()}戦の値`
           : phoenixFailed
             ? "和了率・放銃率・副露率を取得できませんでした"
-            : "鳳凰卓の記録がないため、和了率・放銃率・副露率は出せません"}
+            : "鳳凰卓の記録がないため、和了率・放銃率・副露率・立直の信頼度は出せません"}
       </p>
+
+      {stats.style.length > 0 && (
+        <p className="rounded bg-slate-700 px-3 py-2 text-sm">{stats.style.join("。")}</p>
+      )}
+
+      {stats.riichi && (
+        <div className="rounded bg-slate-700 px-3 py-2 text-sm">
+          <p className="font-semibold">立直の信頼度：{stats.riichi.trust}（目安）</p>
+          <p className="text-xs text-slate-300">{stats.riichi.comments.join("。")}</p>
+        </div>
+      )}
 
       {stats.headToHead && (
         <p className="rounded bg-slate-700 px-3 py-2 text-sm">
@@ -164,9 +175,9 @@ function ModeDetail({
           <span className="ml-2 text-xs text-slate-400">左が最新</span>
         </h3>
         <ol className="mt-1 flex flex-wrap gap-1">
-          {stats.recent.map((g) => (
+          {stats.recent.map((g, i) => (
             <li
-              key={g.startTime}
+              key={i}
               title={`${new Date(g.startTime * 1000).toLocaleString("ja-JP")} ${g.table}${g.length} ${g.score > 0 ? "+" : ""}${g.score}`}
               className={`flex h-6 w-6 items-center justify-center rounded text-sm font-semibold ${placeStyle(g.place, players)}`}
             >

@@ -11,28 +11,39 @@ async function pageUrl({ players, self, opponents }) {
   return `${baseUrl}/tenhou-scout#${params}`;
 }
 
-async function show(table) {
-  const url = await pageUrl(table);
+/** 開いてある戦績ウィンドウを更新する。閉じられていれば null */
+async function updateWindow(url) {
   const { tabId } = await chrome.storage.session.get("tabId");
-  if (tabId !== undefined) {
-    try {
-      await chrome.tabs.update(tabId, { url });
-      return;
-    } catch {
-      // 前のウィンドウは閉じられている
-    }
+  if (tabId === undefined) return null;
+  try {
+    return await chrome.tabs.update(tabId, { url });
+  } catch {
+    return null;
   }
-  // 打牌の邪魔をしないよう、フォーカスは天鳳に残す
-  const win = await chrome.windows.create({
-    url,
-    type: "popup",
-    focused: false,
-    width: 460,
-    height: 900,
-  });
+}
+
+// 対局の邪魔をしないよう、ここでは窓を開かず、前面にも出さない
+async function onGameStart(table) {
+  await chrome.storage.session.set({ table });
+  if (await updateWindow(await pageUrl(table))) return;
+  await chrome.action.setBadgeText({ text: "NEW" });
+}
+
+async function openWindow() {
+  const { table } = await chrome.storage.session.get("table");
+  const url = await pageUrl(table ?? { players: 4, self: null, opponents: [] });
+  await chrome.action.setBadgeText({ text: "" });
+  const tab = await updateWindow(url);
+  if (tab) {
+    await chrome.windows.update(tab.windowId, { focused: true });
+    return;
+  }
+  const win = await chrome.windows.create({ url, type: "popup", width: 460, height: 900 });
   await chrome.storage.session.set({ tabId: win.tabs[0].id });
 }
 
+chrome.action.onClicked.addListener(() => openWindow().catch(console.error));
+
 chrome.runtime.onMessage.addListener((message) => {
-  if (message?.type === "game-start") show(message.table).catch(console.error);
+  if (message?.type === "game-start") onGameStart(message.table).catch(console.error);
 });

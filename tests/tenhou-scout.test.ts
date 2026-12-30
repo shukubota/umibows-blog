@@ -7,7 +7,10 @@ import {
   type NodocchiGame,
 } from "@/lib/tenhou-scout/stats";
 import { locateTable } from "@/lib/tenhou-scout/capture";
+import { parseNameplate } from "@/lib/tenhou-scout/ollama";
+import { readRiichi } from "@/lib/tenhou-scout/riichi";
 import { seatsToTargets } from "@/lib/tenhou-scout/seats";
+import { describeStyle } from "@/lib/tenhou-scout/style";
 import { buildHash, isValidName, parseHash } from "@/lib/tenhou-scout/targets";
 import "@/extensions/tenhou-scout/detector.js";
 
@@ -147,7 +150,6 @@ describe("stableDan", () => {
 describe("trendTags", () => {
   const base = {
     games: 500,
-    placeRates: [0.25, 0.25, 0.25, 0.25],
     averagePlace: 2.5,
     recentAveragePlace: 2.5,
     recentCount: 20,
@@ -172,6 +174,63 @@ describe("trendTags", () => {
   });
 });
 
+describe("readRiichi", () => {
+  const phoenix = {
+    games: 2000,
+    hands: 20000,
+    winRate: 0.21,
+    dealInRate: 0.12,
+    callRate: 0.34,
+    riichiRate: 0.17,
+    averageWin: 6000,
+    averageDealIn: 5000,
+    tsumoShare: 0.4,
+    damaShare: 0.13,
+    riichiSuccess: 0.5,
+    drawTenpaiRate: 0.4,
+  };
+  it("立直率と立直後の和了率から目安を出す", () => {
+    expect(readRiichi(phoenix, 4)?.trust).toBe("標準");
+    expect(readRiichi({ ...phoenix, riichiRate: 0.14 }, 4)?.trust).toBe("高め");
+    expect(readRiichi({ ...phoenix, riichiRate: 0.2 }, 4)?.trust).toBe("低め");
+    expect(readRiichi({ ...phoenix, riichiSuccess: 0.53 }, 4)?.trust).toBe("高め");
+    expect(readRiichi({ ...phoenix, damaShare: 0.2 }, 4)?.comments).toHaveLength(2);
+  });
+  it("回数が足りない指標は判断に使わない", () => {
+    const few = { ...phoenix, hands: 2000, riichiSuccess: 0.6, damaShare: 0.3 };
+    expect(readRiichi(few, 4)).toEqual({ trust: "標準", comments: ["立直の頻度は標準的"] });
+    expect(readRiichi({ ...phoenix, hands: 900 }, 4)).toBeNull();
+    expect(readRiichi(null, 4)).toBeNull();
+  });
+});
+
+describe("describeStyle", () => {
+  const even = { games: 400, placeRates: [0.25, 0.25, 0.25, 0.25], bustRate: 0.06, byTable: [] };
+  it("ぶれの範囲を超えた偏りだけを書く", () => {
+    expect(describeStyle(even, 4)).toEqual(["順位に目立った偏りはない"]);
+    const wild = { ...even, placeRates: [0.32, 0.18, 0.18, 0.32], bustRate: 0.14 };
+    expect(describeStyle(wild, 4)).toEqual([
+      "トップも多いがラスも多く、成績の波が大きい",
+      "飛ぶことが多い",
+    ]);
+    // 同じ割合でも、対戦が少なければ偶然と区別できない
+    expect(describeStyle({ ...wild, games: 100 }, 4)[0]).toBe("順位に目立った偏りはない");
+    expect(describeStyle({ ...wild, games: 99 }, 4)).toEqual([]);
+    // 対戦数が多くても、わずかな差は特徴とみなさない
+    const slight = { ...even, games: 6000, placeRates: [0.27, 0.25, 0.23, 0.25] };
+    expect(describeStyle(slight, 4)).toEqual(["順位に目立った偏りはない"]);
+  });
+  it("上級卓と特上卓の差を比べる", () => {
+    const byTable = [
+      { label: "上級", games: 200, averagePlace: 2.3 },
+      { label: "特上", games: 200, averagePlace: 2.6 },
+    ];
+    expect(describeStyle({ ...even, byTable }, 4)).toContain(
+      "特上卓では上級卓より順位が落ちている"
+    );
+  });
+});
+
 describe("hash", () => {
   it("記号や全角を含むIDを往復できる", () => {
     const targets = [
@@ -180,6 +239,17 @@ describe("hash", () => {
     ];
     const request = { players: 3 as const, targets, self: { ...targets[0] }, gameId: "123" };
     expect(parseHash(buildHash(request))).toEqual(request);
+  });
+  it("CPUは調べる対象から外す", () => {
+    const self = { name: "me" };
+    const hash = buildHash({
+      players: 4,
+      self,
+      targets: [{ name: "COM" }, { name: "a" }, { name: "COM" }],
+    });
+    const parsed = parseHash(hash);
+    expect(parsed.targets.map((t) => t.name)).toEqual(["a"]);
+    expect(parsed.self?.name).toBe("me");
   });
   it("壊れた値と長すぎるIDを捨てる", () => {
     expect(parseHash("#p=%7B&p=null&p=[1]").targets).toEqual([]);
@@ -231,10 +301,10 @@ describe("拡張の対局検知", () => {
 describe("画面から読み取った席", () => {
   const seat = (name: string, dan = "", rate = 0) => ({ name, dan, rate });
   it("ゲストを除き、保存済みの自分のIDを優先する", () => {
-    const seats = [seat("れたきょ", "三段"), seat("a", "七段", 2100), seat("NoName"), seat("c")];
-    expect(seatsToTargets(seats, "れたぎょ")).toEqual({
+    const seats = [seat("じぶんのlD", "三段"), seat("a", "七段", 2100), seat("NoName"), seat("c")];
+    expect(seatsToTargets(seats, "じぶんのID")).toEqual({
       players: 4,
-      self: { name: "れたぎょ", dan: "三段", rate: undefined },
+      self: { name: "じぶんのID", dan: "三段", rate: undefined },
       targets: [
         { name: "a", dan: "七段", rate: 2100 },
         { name: "c", dan: undefined, rate: undefined },
@@ -264,7 +334,7 @@ describe("名札の切り出し位置", () => {
     ["横長のウィンドウ", 1280, 900, 90],
     ["縦長のウィンドウ", 800, 1300, 90],
   ])("%s でも4人の名札が枠に収まる", (_label, width, height, bar) => {
-    const { x, y, size } = locateTable(width, height, bar && 100);
+    const { x, y, offset, size } = locateTable(width, height, bar && 100);
     const scale = Math.min(height - bar, width * 0.915) / 860;
     TAGS.forEach(([left, top, right, bottom], seat) => {
       const angle = (seat * Math.PI) / 2;
@@ -279,10 +349,21 @@ describe("名札の切り出し位置", () => {
           dx * Math.sin(angle) + dy * Math.cos(angle),
         ];
         rotated.forEach((v) => {
-          expect(v).toBeGreaterThan(0);
-          expect(v).toBeLessThan(size);
+          expect(v).toBeGreaterThan(offset);
+          expect(v).toBeLessThan(offset + size);
         });
       }
     });
+  });
+});
+
+describe("ローカルLLMが書き写した名札", () => {
+  it.each([
+    ["R2233\n七段\nKGOの赤五弟子", { name: "KGOの赤五弟子", dan: "七段", rate: 2233 }],
+    ["２ 級\n\nツモ切り太郎\n", { name: "ツモ切り太郎", dan: "2級", rate: 0 }],
+    ["初段\nR1801", { name: "R1801", dan: "初段", rate: 0 }],
+    ["この画像には文字がありません。", { name: "", dan: "", rate: 0 }],
+  ])("%j", (text, expected) => {
+    expect(parseNameplate(text)).toEqual(expected);
   });
 });

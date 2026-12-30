@@ -1,6 +1,8 @@
 import type { PlayerCount, ScoutTarget } from "./types";
 
 const MAX_NAME_LENGTH = 32;
+/** CPU戦の相手の名前。同名の戦績を引いても相手の情報にはならない */
+const CPU_NAME = "COM";
 
 export function isValidName(name: string): boolean {
   return name.length > 0 && name.length <= MAX_NAME_LENGTH && !/[\u0000-\u001f\u007f]/.test(name);
@@ -41,7 +43,8 @@ export function parseHash(hash: string): ScoutRequest {
       .getAll("p")
       .slice(0, 3)
       .map(parseTarget)
-      .filter((t) => t !== undefined),
+      .filter((t) => t !== undefined)
+      .filter((t) => t.name !== CPU_NAME),
     self: me ? parseTarget(me) : undefined,
     gameId: params.get("t") ?? undefined,
   };

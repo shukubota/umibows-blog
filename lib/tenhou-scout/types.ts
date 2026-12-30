@@ -23,6 +23,12 @@ export interface PhoenixStats {
   drawTenpaiRate: number; // 流局時の聴牌率
 }
 
+/** 立直の信頼度の目安。鳳凰卓の記録が十分ある人だけに付く */
+export interface RiichiRead {
+  trust: "高め" | "標準" | "低め";
+  comments: string[];
+}
+
 export interface HeadToHead {
   games: number;
   averagePlace: number; // このプレイヤーの平均順位
@@ -54,6 +60,9 @@ export interface ModeStats {
   todayPlaces: number[]; // 日本時間の今日の順位（古い順）
   headToHead: HeadToHead | null;
   phoenix: PhoenixStats | null;
+  riichi: RiichiRead | null;
+  /** 順位と得点だけから言える特徴。どの卓の相手にも出せる */
+  style: string[];
   tags: string[];
 }
 

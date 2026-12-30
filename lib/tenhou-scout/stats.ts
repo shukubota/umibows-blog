@@ -1,3 +1,5 @@
+import { readRiichi } from "./riichi";
+import { describeStyle } from "./style";
 import type {
   GroupStats,
   HeadToHead,
@@ -131,7 +133,7 @@ export function parsePhoenix(raw: RawPhoenix, players: PlayerCount): PhoenixStat
 }
 
 export function trendTags(
-  stats: Pick<ModeStats, "games" | "placeRates" | "averagePlace" | "recentAveragePlace"> & {
+  stats: Pick<ModeStats, "games" | "averagePlace" | "recentAveragePlace"> & {
     phoenix: PhoenixStats | null;
     recentCount: number;
   },
@@ -151,10 +153,6 @@ export function trendTags(
   if (stats.games < MIN_GAMES_FOR_TREND) {
     tags.push("対戦数少なめ（参考値）");
   } else {
-    const even = 1 / players;
-    if (stats.placeRates[0] >= even + 0.03) tags.push("トップ率高め");
-    if (stats.placeRates[players - 1] <= even - 0.03) tags.push("ラス回避型");
-    if (stats.placeRates[players - 1] >= even + 0.03) tags.push("ラス多め");
     const diff = stats.recentAveragePlace - stats.averagePlace;
     if (stats.recentCount >= RECENT_GAMES && diff <= -0.3) tags.push("直近好調");
     if (stats.recentCount >= RECENT_GAMES && diff >= 0.3) tags.push("直近不調");
@@ -229,11 +227,6 @@ function aggregateMode(
     averagePlace: average(games.map((g) => g.place)),
     recentAveragePlace: average(recent.map((g) => g.place)),
     phoenix: parsePhoenix(rawPhoenix, players),
-  };
-  const maxRate = games.reduce((max, g) => Math.max(max, g.rate), 0);
-  return {
-    ...base,
-    averageScore: average(games.map((g) => g.score)),
     bustRate:
       games.filter((g) => g.score < BUST_SCORES[players][g.place - 1]).length / games.length,
     byTable: TABLES.flatMap((table, level) =>
@@ -242,6 +235,11 @@ function aggregateMode(
         games.filter((g) => g.level === level)
       )
     ),
+  };
+  const maxRate = games.reduce((max, g) => Math.max(max, g.rate), 0);
+  return {
+    ...base,
+    averageScore: average(games.map((g) => g.score)),
     byLength: [
       ...group(
         "東風",
@@ -258,6 +256,8 @@ function aggregateMode(
     gamesIn30Days: games.filter((g) => now - g.startTime <= 30 * DAY_SECONDS).length,
     todayPlaces: games.filter((g) => jstDay(g.startTime) === jstDay(now)).map((g) => g.place),
     headToHead: headToHead(games, me),
+    riichi: readRiichi(base.phoenix, players),
+    style: describeStyle(base, players),
     tags: trendTags({ ...base, recentCount: recent.length }, players),
   };
 }
