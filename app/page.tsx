@@ -25,6 +25,11 @@ export default function Home() {
       title: "傾圧不安定 — 衛星画像の雲の帯を方程式から",
       path: "/baroclinic",
     },
+    {
+      id: "lean-proof",
+      title: "Lean ってどんな言語？ — 証明をコンパイルする",
+      path: "/lean-proof",
+    },
     { id: "igo", title: "Igo (Go Game)", path: "/igo" },
     { id: "weather-map", title: "Weather Map (Windy)", path: "/weather-map" },
     { id: "company-english", title: "Company English Q&A", path: "/company-english" },

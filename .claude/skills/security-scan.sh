@@ -48,6 +48,11 @@ for pattern in "${EXCLUDE_PATTERNS[@]}"; do
     EXCLUDE_ARGS="$EXCLUDE_ARGS --exclude-dir=$pattern"
 done
 
+# 手元だけの設定は CI のチェックアウトに存在しないので飛ばす。誤ってコミットされていれば検査する
+if ! git ls-files --error-unmatch .claude/settings.local.json >/dev/null 2>&1; then
+    EXCLUDE_ARGS="$EXCLUDE_ARGS --exclude=settings.local.json"
+fi
+
 VIOLATIONS_FOUND=0
 TEMP_FILE=$(mktemp)
 

@@ -1,0 +1,173 @@
+{
+  "leanVersion": "4.37.0",
+  "chapters": {
+    "program": [
+      {
+        "code": "def double (n : Nat) : Nat := n + n\n\n#eval double 21",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 3,
+            "text": "42"
+          }
+        ]
+      },
+      {
+        "code": "def greet (name : String) : String :=\n  \"こんにちは、\" ++ name\n\n#eval greet \"Lean\"",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 4,
+            "text": "\"こんにちは、Lean\""
+          }
+        ]
+      },
+      {
+        "code": "#eval [3, 1, 4, 1, 5].map (fun n => n * 10)",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 1,
+            "text": "[30, 10, 40, 10, 50]"
+          }
+        ]
+      }
+    ],
+    "types": [
+      {
+        "code": "#check 42",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 1,
+            "text": "42 : Nat"
+          }
+        ]
+      },
+      {
+        "code": "#check \"hello\"",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 1,
+            "text": "\"hello\" : String"
+          }
+        ]
+      },
+      {
+        "code": "#check 1 + 1 = 2",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 1,
+            "text": "1 + 1 = 2 : Prop"
+          }
+        ]
+      },
+      {
+        "code": "#check 1 + 1 = 3",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 1,
+            "text": "1 + 1 = 3 : Prop"
+          }
+        ]
+      }
+    ],
+    "proof": [
+      {
+        "code": "theorem my_theorem : 1 + 1 = 2 := rfl",
+        "messages": []
+      },
+      {
+        "code": "theorem my_theorem : 1 + 1 = 3 := rfl",
+        "messages": [
+          {
+            "severity": "error",
+            "line": 1,
+            "text": "Not a definitional equality: the left-hand side\n  1 + 1\nis not definitionally equal to the right-hand side\n  3"
+          },
+          {
+            "severity": "error",
+            "line": 1,
+            "text": "Type mismatch\n  rfl\nhas type\n  ?m.16 = ?m.16\nbut is expected to have type\n  1 + 1 = 3"
+          }
+        ]
+      }
+    ],
+    "test-vs-proof": [
+      {
+        "code": "def double (n : Nat) : Nat := n + n\n\n#eval double 0 == 2 * 0\n#eval double 2 == 2 * 2",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 3,
+            "text": "true"
+          },
+          {
+            "severity": "information",
+            "line": 4,
+            "text": "true"
+          }
+        ]
+      },
+      {
+        "code": "def double (n : Nat) : Nat := n * n\n\n#eval double 0 == 2 * 0\n#eval double 2 == 2 * 2",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 3,
+            "text": "true"
+          },
+          {
+            "severity": "information",
+            "line": 4,
+            "text": "true"
+          }
+        ]
+      },
+      {
+        "code": "def double (n : Nat) : Nat := n + n\n\ntheorem double_ok (n : Nat) : double n = 2 * n := by\n  unfold double\n  omega",
+        "messages": []
+      },
+      {
+        "code": "def double (n : Nat) : Nat := n * n\n\ntheorem double_ok (n : Nat) : double n = 2 * n := by\n  unfold double\n  omega",
+        "messages": [
+          {
+            "severity": "error",
+            "line": 5,
+            "text": "omega could not prove the goal:\na possible counterexample may satisfy the constraints\n  b ≥ 0\n  a ≥ 0\n  2*a - b ≥ 1\nwhere\n a := ↑n\n b := ↑n * ↑n"
+          }
+        ]
+      }
+    ],
+    "honest": [
+      {
+        "code": "theorem lie : 1 + 1 = 3 := sorry\n\n#print axioms lie",
+        "messages": [
+          {
+            "severity": "warning",
+            "line": 1,
+            "text": "declaration uses `sorry`"
+          },
+          {
+            "severity": "information",
+            "line": 3,
+            "text": "'lie' depends on axioms: [sorryAx]"
+          }
+        ]
+      },
+      {
+        "code": "theorem truth : 1 + 1 = 2 := rfl\n\n#print axioms truth",
+        "messages": [
+          {
+            "severity": "information",
+            "line": 3,
+            "text": "'truth' does not depend on any axioms"
+          }
+        ]
+      }
+    ]
+  }
+}
