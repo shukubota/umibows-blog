@@ -26,6 +26,7 @@ export default function Home() {
       path: "/baroclinic",
     },
     { id: "igo", title: "Igo (Go Game)", path: "/igo" },
+    { id: "tenhou-scout", title: "天鳳 対局者スカウター", path: "/tenhou-scout" },
     { id: "weather-map", title: "Weather Map (Windy)", path: "/weather-map" },
     { id: "company-english", title: "Company English Q&A", path: "/company-english" },
     { id: "nn-viz", title: "Neural Network — Forward Propagation", path: "/nn-viz" },
