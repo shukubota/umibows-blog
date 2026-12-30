@@ -6,6 +6,8 @@ import {
   trendTags,
   type NodocchiGame,
 } from "@/lib/tenhou-scout/stats";
+import { locateTable } from "@/lib/tenhou-scout/capture";
+import { seatsToTargets } from "@/lib/tenhou-scout/seats";
 import { buildHash, isValidName, parseHash } from "@/lib/tenhou-scout/targets";
 import "@/extensions/tenhou-scout/detector.js";
 
@@ -223,5 +225,64 @@ describe("拡張の対局検知", () => {
     [{ tag: "GO" }, un, { tag: "SAIKAI" }].forEach(detect);
     [{ tag: "GO" }, un, { tag: "KANSEN" }].forEach(detect);
     expect(cb.mock.calls.map(([t]) => t.players)).toEqual([3, 4]);
+  });
+});
+
+describe("画面から読み取った席", () => {
+  const seat = (name: string, dan = "", rate = 0) => ({ name, dan, rate });
+  it("ゲストを除き、保存済みの自分のIDを優先する", () => {
+    const seats = [seat("れたきょ", "三段"), seat("a", "七段", 2100), seat("NoName"), seat("c")];
+    expect(seatsToTargets(seats, "れたぎょ")).toEqual({
+      players: 4,
+      self: { name: "れたぎょ", dan: "三段", rate: undefined },
+      targets: [
+        { name: "a", dan: "七段", rate: 2100 },
+        { name: "c", dan: undefined, rate: undefined },
+      ],
+    });
+  });
+  it("1席空いていれば三麻とみなす", () => {
+    const r = seatsToTargets([seat("me"), seat("a"), seat(""), seat("c")]);
+    expect(r.players).toBe(3);
+    expect(r.self?.name).toBe("me");
+    expect(r.targets).toHaveLength(2);
+  });
+});
+
+describe("名札の切り出し位置", () => {
+  // 天鳳を 1280x860 で表示したときの名札の範囲（左, 上, 右, 下）。自分・下家・対面・上家の順
+  const TAGS = [
+    [768, 516, 907, 630],
+    [768, 176, 907, 290],
+    [373, 176, 512, 290],
+    [373, 516, 512, 630],
+  ];
+  it.each([
+    ["横長のタブ", 1800, 800, 0],
+    ["小さいタブ", 900, 640, 0],
+    ["縦長のタブ", 800, 1300, 0],
+    ["横長のウィンドウ", 1280, 900, 90],
+    ["縦長のウィンドウ", 800, 1300, 90],
+  ])("%s でも4人の名札が枠に収まる", (_label, width, height, bar) => {
+    const { x, y, size } = locateTable(width, height, bar && 100);
+    const scale = Math.min(height - bar, width * 0.915) / 860;
+    TAGS.forEach(([left, top, right, bottom], seat) => {
+      const angle = (seat * Math.PI) / 2;
+      for (const [px, py] of [
+        [left, top],
+        [right, bottom],
+      ]) {
+        const dx = width / 2 + (px - 640) * scale - x;
+        const dy = bar + py * scale - y;
+        const rotated = [
+          dx * Math.cos(angle) - dy * Math.sin(angle),
+          dx * Math.sin(angle) + dy * Math.cos(angle),
+        ];
+        rotated.forEach((v) => {
+          expect(v).toBeGreaterThan(0);
+          expect(v).toBeLessThan(size);
+        });
+      }
+    });
   });
 });

@@ -1,6 +1,8 @@
 "use client";
 
 import { FormEvent, useCallback, useEffect, useState } from "react";
+import TenhouScreenReader from "@/components/TenhouScreenReader";
+import { seatsToTargets, type SeatReading } from "@/lib/tenhou-scout/seats";
 import { buildHash, isValidName, parseHash } from "@/lib/tenhou-scout/targets";
 import type {
   GroupStats,
@@ -312,6 +314,14 @@ export default function TenhouScout() {
     names.length <= 3 &&
     [...names, ...(selfName ? [selfName] : [])].every(isValidName);
 
+  const searchSeats = (seats: SeatReading[]) => {
+    const saved = localStorage.getItem(SELF_STORAGE) ?? undefined;
+    window.location.hash = buildHash({
+      ...seatsToTargets(seats, saved),
+      gameId: String(Date.now()),
+    });
+  };
+
   const search = (event: FormEvent) => {
     event.preventDefault();
     if (!canSearch) return;
@@ -342,6 +352,8 @@ export default function TenhouScout() {
             ))}
           </div>
         </div>
+
+        <TenhouScreenReader onRead={searchSeats} />
 
         {(targets.length > 0 || self) && (
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">
