@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { scoutPlayer } from "@/lib/tenhou-scout/nodocchi";
 import { isValidName } from "@/lib/tenhou-scout/targets";
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 export async function GET(request: NextRequest) {
   const name = request.nextUrl.searchParams.get("name")?.trim() ?? "";

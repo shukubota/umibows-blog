@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   aggregate,
   dropPreviousOwner,
@@ -7,6 +7,7 @@ import {
   type NodocchiGame,
 } from "@/lib/tenhou-scout/stats";
 import { locateTable } from "@/lib/tenhou-scout/capture";
+import { scoutPlayer } from "@/lib/tenhou-scout/nodocchi";
 import { parseNameplate } from "@/lib/tenhou-scout/ollama";
 import { readRiichi } from "@/lib/tenhou-scout/riichi";
 import { seatsToTargets } from "@/lib/tenhou-scout/seats";
@@ -365,5 +366,30 @@ describe("ローカルLLMが書き写した名札", () => {
     ["この画像には文字がありません。", { name: "", dan: "", rate: 0 }],
   ])("%j", (text, expected) => {
     expect(parseNameplate(text)).toEqual(expected);
+  });
+});
+
+describe("nodocchiからの取得", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const stub = (first: () => Promise<Response>) => {
+    let listCalls = 0;
+    vi.stubGlobal("fetch", (url: string) => {
+      if (!url.includes("listuser")) return Promise.resolve(Response.json(false));
+      return listCalls++ === 0 ? first() : Promise.resolve(Response.json(false));
+    });
+    return () => listCalls;
+  };
+
+  it("時間切れなら1回だけ取り直す", async () => {
+    const calls = stub(() => Promise.reject(new DOMException("timeout", "TimeoutError")));
+    await expect(scoutPlayer("遅い人")).resolves.toMatchObject({ found: false });
+    expect(calls()).toBe(2);
+  });
+
+  it("拒否されたら繰り返さない", async () => {
+    const calls = stub(() => Promise.resolve(new Response("", { status: 403 })));
+    await expect(scoutPlayer("拒否")).rejects.toThrow("403");
+    expect(calls()).toBe(1);
   });
 });

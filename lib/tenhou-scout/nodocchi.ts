@@ -8,13 +8,26 @@ const MAX_ENTRIES = 100;
 // 履歴は1人で数MBになり Next.js の fetch キャッシュ上限（2MB）を超えるため、集計結果をメモリに持つ
 const cache = new Map<string, { expires: number; value: Promise<ScoutResult> }>();
 
-async function getJson(path: string) {
+class NodocchiStatusError extends Error {}
+
+async function getJsonOnce(path: string, timeoutMs: number) {
   const res = await fetch(`${API_BASE}/${path}`, {
     cache: "no-store",
-    signal: AbortSignal.timeout(20_000),
+    signal: AbortSignal.timeout(timeoutMs),
   });
-  if (!res.ok) throw new Error(`nodocchi が ${res.status} を返しました`);
+  if (!res.ok) throw new NodocchiStatusError(`nodocchi が ${res.status} を返しました`);
   return res.json();
+}
+
+// 混雑時は初回だけ極端に遅いことがあり、取り直すとすぐ返る。拒否などの応答があった場合は繰り返さない。
+// 2回分の合計が route.ts の maxDuration に収まるようにする
+async function getJson(path: string) {
+  try {
+    return await getJsonOnce(path, 20_000);
+  } catch (error) {
+    if (error instanceof NodocchiStatusError) throw error;
+    return getJsonOnce(path, 30_000);
+  }
 }
 
 async function load(name: string, me?: string): Promise<ScoutResult> {

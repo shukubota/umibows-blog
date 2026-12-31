@@ -226,9 +226,8 @@ function PlayerCard({
         if (!res.ok) throw new Error(body.error);
         setState({ status: "done", result: body });
       })
-      .catch((error: unknown) => {
+      .catch(() => {
         if (controller.signal.aborted) return;
-        console.error(error);
         setState({ status: "error", message: "戦績を取得できませんでした" });
       });
     return () => controller.abort();
