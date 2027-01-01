@@ -1,0 +1,24 @@
+{
+  "manifest_version": 3,
+  "name": "天鳳 対局者スカウター",
+  "version": "0.3.0",
+  "description": "対局開始時に同卓者のIDを読み取り、アイコンを押すと戦績ページを開きます。",
+  "minimum_chrome_version": "111",
+  "permissions": ["storage"],
+  "action": { "default_title": "同卓者の戦績を開く" },
+  "background": { "service_worker": "background.js" },
+  "options_ui": { "page": "options.html" },
+  "content_scripts": [
+    {
+      "matches": ["https://tenhou.net/3/*", "https://tenhou.net/4/*"],
+      "js": ["hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://tenhou.net/3/*", "https://tenhou.net/4/*"],
+      "js": ["detector.js", "relay.js"],
+      "run_at": "document_start"
+    }
+  ]
+}
