@@ -12,7 +12,7 @@ import { parseNameplate } from "@/lib/tenhou-scout/ollama";
 import { readRiichi } from "@/lib/tenhou-scout/riichi";
 import { seatsToTargets } from "@/lib/tenhou-scout/seats";
 import { describeStyle } from "@/lib/tenhou-scout/style";
-import { buildHash, isValidName, parseHash } from "@/lib/tenhou-scout/targets";
+import { buildHash, isValidName, parseHash, resolveSelf } from "@/lib/tenhou-scout/targets";
 import "@/extensions/tenhou-scout/detector.js";
 
 const DAY = 86400;
@@ -88,6 +88,22 @@ describe("dropPreviousOwner", () => {
   });
   it("同一人物と確認済みの期間なら残す", () => {
     expect(dropPreviousOwner(games, [[0, 300 * DAY]])).toHaveLength(2);
+  });
+});
+
+describe("最後の対戦から今までの空白", () => {
+  const maybePreviousOwner = (daysAgo: number, rseq?: [number, number][]) => {
+    const now = 1_800_000_000;
+    const list = [game(1, { starttime: now - daysAgo * DAY })];
+    return aggregate("me", { list, rseq }, false, { now }).maybePreviousOwner;
+  };
+  it("失効期間を過ぎていれば、前の持ち主の戦績かもしれないと知らせる", () => {
+    expect(maybePreviousOwner(200)).toBe(true);
+    expect(maybePreviousOwner(180)).toBe(false);
+    expect(maybePreviousOwner(200, [[0, 1_800_000_000]])).toBe(false);
+  });
+  it("段位戦の記録がなければ知らせない", () => {
+    expect(aggregate("me", { list: [] }, false).maybePreviousOwner).toBe(false);
   });
 });
 
@@ -317,6 +333,39 @@ describe("画面から読み取った席", () => {
     expect(r.players).toBe(3);
     expect(r.self?.name).toBe("me");
     expect(r.targets).toHaveLength(2);
+    expect(r.notice).toContain("対面の名札が見えないため三麻");
+  });
+  it("名前だけ読めない席は、空席とみなさずに知らせる", () => {
+    for (const unread of [seat("", "七段"), seat("", "", 2100)]) {
+      const r = seatsToTargets([seat("me"), seat("a"), unread, seat("c")]);
+      expect(r.players).toBe(4);
+      expect(r.targets.map((t) => t.name)).toEqual(["a", "c"]);
+      expect(r.notice).toBe("対面の名前を読み取れませんでした。下の入力欄でIDを足せます");
+    }
+  });
+  it("全員読めれば何も知らせない。保存済みなら自分の席は読めなくてよい", () => {
+    const others = [seat("a"), seat("b"), seat("c")];
+    expect(seatsToTargets([seat("me"), ...others]).notice).toBeUndefined();
+    expect(seatsToTargets([seat("", "三段"), ...others], "me").notice).toBeUndefined();
+    expect(seatsToTargets([seat(""), ...others], "me")).toMatchObject({ players: 4 });
+  });
+  it("誤読した自分のIDを保存せず、次に正しく読めた値を使う", () => {
+    let saved: string | null = null;
+    const show = (name: string) => {
+      const seats = [seat(name), seat("a"), seat("b"), seat("c")];
+      const request = seatsToTargets(seats, saved ?? undefined);
+      const r = resolveSelf(parseHash(buildHash(request)), saved);
+      saved = r.save ?? saved;
+      return r.self?.name;
+    };
+    expect(show("じぶんのlD")).toBe("じぶんのlD");
+    expect(saved).toBeNull();
+    expect(show("じぶんのID")).toBe("じぶんのID");
+  });
+  it("拡張や手入力の自分のIDは保存し、指定がなければ保存済みを使う", () => {
+    const request = { players: 4 as const, targets: [], self: { name: "me" } };
+    expect(resolveSelf(request, "old")).toEqual({ self: { name: "me" }, save: "me" });
+    expect(resolveSelf({ players: 4, targets: [] }, "old")).toEqual({ self: { name: "old" } });
   });
 });
 

@@ -12,6 +12,8 @@ export interface ScoutRequest {
   players: PlayerCount;
   targets: ScoutTarget[];
   self?: ScoutTarget;
+  /** self が画面から読み取っただけの値。誤読がありうるので保存しない */
+  selfIsGuess?: boolean;
   /** 対局ごとに変わる値。同じ相手と続けて打っても取り直すために使う */
   gameId?: string;
 }
@@ -46,14 +48,25 @@ export function parseHash(hash: string): ScoutRequest {
       .filter((t) => t !== undefined)
       .filter((t) => t.name !== CPU_NAME),
     self: me ? parseTarget(me) : undefined,
+    selfIsGuess: params.get("guess") === "1" || undefined,
     gameId: params.get("t") ?? undefined,
   };
 }
 
-export function buildHash({ players, targets, self, gameId }: ScoutRequest): string {
+export function buildHash({ players, targets, self, selfIsGuess, gameId }: ScoutRequest): string {
   const params = new URLSearchParams({ m: String(players) });
   if (gameId) params.set("t", gameId);
   if (self) params.set("me", serializeTarget(self));
+  if (self && selfIsGuess) params.set("guess", "1");
   for (const t of targets) params.append("p", serializeTarget(t));
   return `#${params}`;
+}
+
+/** 表示する自分のIDと、ブラウザに保存する値（保存しないなら undefined）を決める */
+export function resolveSelf(
+  { self, selfIsGuess }: ScoutRequest,
+  saved: string | null
+): { self?: ScoutTarget; save?: string } {
+  if (self) return { self, save: selfIsGuess ? undefined : self.name };
+  return { self: saved ? { name: saved } : undefined };
 }

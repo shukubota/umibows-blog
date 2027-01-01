@@ -3,11 +3,14 @@
 import { useEffect, useRef, useState } from "react";
 import { readSeats } from "@/app/tenhou-scout/actions";
 import { captureSeats, chooseScreen } from "@/lib/tenhou-scout/capture";
-import type { SeatReading } from "@/lib/tenhou-scout/seats";
+import { SEAT_LABELS, type SeatReading } from "@/lib/tenhou-scout/seats";
 
-const SEAT_LABELS = ["自分", "下家", "対面", "上家"];
-
-export default function TenhouScreenReader({ onRead }: { onRead: (seats: SeatReading[]) => void }) {
+export default function TenhouScreenReader({
+  onRead,
+}: {
+  /** 利用者に知らせることがあれば、その文を返す */
+  onRead: (seats: SeatReading[]) => string | undefined;
+}) {
   const streamRef = useRef<MediaStream | null>(null);
   const [sharing, setSharing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -58,7 +61,7 @@ export default function TenhouScreenReader({ onRead }: { onRead: (seats: SeatRea
       } else if (result.seats.every((s) => !s.name)) {
         setMessage("対局者の名前が見つかりません。対局中の天鳳の画面を選んでください");
       } else {
-        onRead(result.seats);
+        setMessage(onRead(result.seats) ?? "");
       }
     } catch (error) {
       console.error(error);

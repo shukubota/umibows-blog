@@ -73,6 +73,8 @@ export interface ScoutResult {
   modes: Partial<Record<PlayerCount, ModeStats>>;
   /** 同名IDの前の持ち主とみなして集計から外した対戦数 */
   excludedGames: number;
+  /** 最後の段位戦から失効期間を過ぎていて、今の持ち主の戦績ではない可能性がある */
+  maybePreviousOwner: boolean;
   /** 鳳凰卓の統計だけ取得に失敗した（データなしとは区別する） */
   phoenixFailed: boolean;
 }

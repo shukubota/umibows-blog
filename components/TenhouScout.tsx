@@ -3,7 +3,7 @@
 import { FormEvent, useCallback, useEffect, useState } from "react";
 import TenhouScreenReader from "@/components/TenhouScreenReader";
 import { seatsToTargets, type SeatReading } from "@/lib/tenhou-scout/seats";
-import { buildHash, isValidName, parseHash } from "@/lib/tenhou-scout/targets";
+import { buildHash, isValidName, parseHash, resolveSelf } from "@/lib/tenhou-scout/targets";
 import type {
   GroupStats,
   ModeStats,
@@ -270,6 +270,11 @@ function PlayerCard({
       {result && stats && (
         <ModeDetail stats={stats} players={players} phoenixFailed={result.phoenixFailed} />
       )}
+      {stats && result?.maybePreviousOwner && !isSelf && (
+        <p className="text-sm text-amber-300">
+          最後の段位戦から半年以上たっているため、同じIDを前に使っていた別人の戦績かもしれません
+        </p>
+      )}
       {result && result.excludedGames > 0 && (
         <p className="text-xs text-slate-400">
           半年以上の空白より前の{result.excludedGames.toLocaleString()}
@@ -300,9 +305,8 @@ export default function TenhouScout() {
   // 拡張は同じウィンドウの # 以降だけを書き換えて、次の対局を知らせてくる
   const readHash = useCallback(() => {
     const next = parseHash(window.location.hash);
-    const saved = localStorage.getItem(SELF_STORAGE);
-    const nextSelf = next.self ?? (saved ? { name: saved } : undefined);
-    if (next.self) localStorage.setItem(SELF_STORAGE, next.self.name);
+    const { self: nextSelf, save } = resolveSelf(next, localStorage.getItem(SELF_STORAGE));
+    if (save) localStorage.setItem(SELF_STORAGE, save);
     setPlayers(next.players);
     setTargets(next.targets.filter((t) => t.name !== nextSelf?.name));
     setSelf(nextSelf);
@@ -326,10 +330,9 @@ export default function TenhouScout() {
 
   const searchSeats = (seats: SeatReading[]) => {
     const saved = localStorage.getItem(SELF_STORAGE) ?? undefined;
-    window.location.hash = buildHash({
-      ...seatsToTargets(seats, saved),
-      gameId: String(Date.now()),
-    });
+    const { notice, ...request } = seatsToTargets(seats, saved);
+    window.location.hash = buildHash({ ...request, gameId: String(Date.now()) });
+    return notice;
   };
 
   const search = (event: FormEvent) => {

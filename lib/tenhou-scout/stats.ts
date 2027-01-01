@@ -69,6 +69,12 @@ function placeOf(game: NodocchiGame, name: string): number {
 
 const average = (values: number[]) => values.reduce((a, b) => a + b, 0) / values.length;
 
+/** 2つの時刻の間に失効期間以上の空白があり、同一人物の期間とも確認されていないか */
+function mayHaveChangedOwner(before: number, after: number, confirmed: [number, number][]) {
+  const samePerson = confirmed.some(([start, end]) => start <= before && after <= end);
+  return after - before >= ID_EXPIRY_SECONDS && !samePerson;
+}
+
 /**
  * 天鳳のIDは約180日使わないと失効し、別人が取り直せる。
  * 長い空白があり、nodocchi も同一人物の期間（rseq）と確認していなければ、空白より後だけを使う。
@@ -80,8 +86,7 @@ export function dropPreviousOwner(
   for (let i = games.length - 1; i > 0; i--) {
     const before = Number(games[i - 1].starttime);
     const after = Number(games[i].starttime);
-    const samePerson = confirmed.some(([start, end]) => start <= before && after <= end);
-    if (after - before >= ID_EXPIRY_SECONDS && !samePerson) return games.slice(i);
+    if (mayHaveChangedOwner(before, after, confirmed)) return games.slice(i);
   }
   return games;
 }
@@ -278,13 +283,19 @@ export function aggregate(
     rates: {},
     modes: {},
     excludedGames: 0,
+    maybePreviousOwner: false,
     phoenixFailed,
   };
   if (!user || !Array.isArray(user.list)) return result;
 
   const all = user.list.filter(isRanked).sort((a, b) => Number(a.starttime) - Number(b.starttime));
-  const ranked = dropPreviousOwner(all, user.rseq ?? []);
+  const confirmed = user.rseq ?? [];
+  const ranked = dropPreviousOwner(all, confirmed);
+  const last = ranked.at(-1);
   result.found = true;
+  // 取り直した人がまだ段位戦を打っていないと、前の持ち主の対戦しか残っていない
+  result.maybePreviousOwner =
+    last !== undefined && mayHaveChangedOwner(Number(last.starttime), now, confirmed);
   result.excludedGames = all.length - ranked.length;
   for (const players of [4, 3] as const) {
     const stats = aggregateMode(ranked, name, players, rawPhoenix, { me, now });
