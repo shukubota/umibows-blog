@@ -419,7 +419,32 @@ describe("ローカルLLMが書き写した名札", () => {
 });
 
 describe("nodocchiからの取得", () => {
-  afterEach(() => vi.unstubAllGlobals());
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.useRealTimers();
+  });
+
+  it("鳳凰卓の統計が返らなくても、戦績が届けば5秒で打ち切って見せる", async () => {
+    vi.useFakeTimers();
+    let phoenixCalls = 0;
+    vi.stubGlobal("fetch", (url: string, { signal }: RequestInit) => {
+      if (url.includes("listuser")) return Promise.resolve(Response.json({ list: [game(1)] }));
+      phoenixCalls++;
+      return new Promise((_, reject) =>
+        signal!.addEventListener("abort", () => reject(signal!.reason))
+      );
+    });
+    const done = vi.fn();
+    scoutPlayer("me").then(done);
+    await vi.advanceTimersByTimeAsync(4_900);
+    expect(done).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(200);
+    expect(done.mock.calls[0]?.[0]).toMatchObject({
+      phoenixFailed: true,
+      modes: { 4: { games: 1 } },
+    });
+    expect(phoenixCalls).toBe(1);
+  });
 
   const stub = (first: () => Promise<Response>) => {
     let listCalls = 0;
