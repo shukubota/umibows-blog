@@ -6,6 +6,8 @@ import {
   trendTags,
   type NodocchiGame,
 } from "@/lib/tenhou-scout/stats";
+import { readSeats } from "@/app/tenhou-scout/actions";
+import { canReadScreen } from "@/lib/tenhou-scout/access";
 import { locateTable } from "@/lib/tenhou-scout/capture";
 import { scoutPlayer } from "@/lib/tenhou-scout/nodocchi";
 import { parseNameplate } from "@/lib/tenhou-scout/ollama";
@@ -16,6 +18,9 @@ import { buildHash, isValidName, parseHash, resolveSelf } from "@/lib/tenhou-sco
 import "@/extensions/tenhou-scout/detector.js";
 
 const DAY = 86400;
+
+const requestHeaders = vi.hoisted(() => new Headers());
+vi.mock("next/headers", () => ({ headers: async () => requestHeaders }));
 
 function game(place: number, over: Partial<NodocchiGame> = {}): NodocchiGame {
   const players = Number(over.playernum ?? 4);
@@ -415,6 +420,49 @@ describe("ローカルLLMが書き写した名札", () => {
     ["この画像には文字がありません。", { name: "", dan: "", rate: 0 }],
   ])("%j", (text, expected) => {
     expect(parseNameplate(text)).toEqual(expected);
+  });
+});
+
+describe("画面の読み取りを使える人", () => {
+  const env = {
+    NODE_ENV: "production",
+    ANTHROPIC_API_KEY: "dummy",
+    BASIC_AUTH_ENABLED: "true",
+    BASIC_AUTH_USER: "me",
+    BASIC_AUTH_PASSWORD: "dummy-pass",
+  };
+  const basic = (credentials: string) => `Basic ${btoa(credentials)}`;
+
+  it("本番で Claude を使うなら、Basic認証を通った人だけに限る", () => {
+    expect(canReadScreen(basic("me:dummy-pass"), env)).toBe(true);
+    expect(canReadScreen(basic("me:wrong"), env)).toBe(false);
+    expect(canReadScreen(null, env)).toBe(false);
+    expect(canReadScreen(null, { ...env, BASIC_AUTH_ENABLED: "false" })).toBe(false);
+    const noPassword = { ...env, BASIC_AUTH_PASSWORD: undefined };
+    expect(canReadScreen(basic("me:undefined"), noPassword)).toBe(false);
+  });
+  it("開発中とローカルLLMでは制限しない", () => {
+    expect(canReadScreen(null, { ...env, NODE_ENV: "development" })).toBe(true);
+    expect(canReadScreen(null, { ...env, OLLAMA_MODEL: "qwen" })).toBe(true);
+  });
+  it("認証がなければ、アクションを直接呼ばれても Claude に送らない", async () => {
+    Object.entries({ ...env, OLLAMA_MODEL: "" }).forEach(([k, v]) => vi.stubEnv(k, v));
+    const fetch = vi.fn(async () => new Response("{}", { status: 400 }));
+    vi.stubGlobal("fetch", fetch);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const images = Array(4).fill("data:image/jpeg;base64,AAAA");
+      expect(await readSeats(images)).toMatchObject({ error: expect.stringContaining("この環境") });
+      expect(fetch).not.toHaveBeenCalled();
+      requestHeaders.set("authorization", basic("me:dummy-pass"));
+      await readSeats(images);
+      expect(fetch).toHaveBeenCalled();
+    } finally {
+      requestHeaders.delete("authorization");
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+      vi.restoreAllMocks();
+    }
   });
 });
 

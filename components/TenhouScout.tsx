@@ -294,7 +294,7 @@ function PlayerCard({
   );
 }
 
-export default function TenhouScout() {
+export default function TenhouScout({ canReadScreen }: { canReadScreen: boolean }) {
   const [players, setPlayers] = useState<PlayerCount>(4);
   const [targets, setTargets] = useState<ScoutTarget[]>([]);
   const [self, setSelf] = useState<ScoutTarget>();
@@ -366,7 +366,7 @@ export default function TenhouScout() {
           </div>
         </div>
 
-        <TenhouScreenReader onRead={searchSeats} />
+        {canReadScreen && <TenhouScreenReader onRead={searchSeats} />}
 
         {(targets.length > 0 || self) && (
           <div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-4">

@@ -17,5 +17,6 @@ export ANTHROPIC_DEFAULT_HAIKU_MODEL=claude-haiku-4-5@20251001
 
 # 天鳳スカウターの画面読み取りをローカルLLM (Ollama) で行う場合。
 # ANTHROPIC_API_KEY も ANTHROPIC_VERTEX_PROJECT_ID もなければ、未指定でも qwen3.5:4b を使う
+# 本番で Claude を使うときは、BASIC_AUTH_ENABLED=true と BASIC_AUTH_PASSWORD が必要（なければ読み取りを隠す）
 # export OLLAMA_MODEL=qwen3.5:4b
 # export OLLAMA_BASE_URL=http://127.0.0.1:11434

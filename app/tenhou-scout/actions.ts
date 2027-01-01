@@ -3,7 +3,9 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import AnthropicVertex from "@anthropic-ai/vertex-sdk";
+import { headers } from "next/headers";
 import { z } from "zod";
+import { canReadScreen } from "@/lib/tenhou-scout/access";
 import { OllamaSetupError, readSeatsWithOllama } from "@/lib/tenhou-scout/ollama";
 import type { SeatReading } from "@/lib/tenhou-scout/seats";
 
@@ -46,6 +48,9 @@ function createClient() {
 export async function readSeats(
   images: string[]
 ): Promise<{ seats: SeatReading[] } | { error: string }> {
+  if (!canReadScreen((await headers()).get("authorization"))) {
+    return { error: "この環境では画面の読み取りを使えません。IDを入力して調べてください" };
+  }
   const valid =
     Array.isArray(images) &&
     images.length === SEATS.length &&
